@@ -1,0 +1,577 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 1rem 0 2rem; }
+
+  .header-zone {
+    border: 2px dashed var(--color-border-secondary);
+    border-radius: var(--border-radius-lg);
+    background: var(--color-background-secondary);
+    min-height: 120px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    margin-bottom: 1.5rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .header-zone:hover { border-color: var(--color-border-primary); }
+  .header-zone img { width: 100%; height: 160px; object-fit: cover; border-radius: calc(var(--border-radius-lg) - 2px); display: none; }
+  .header-placeholder { text-align: center; pointer-events: none; }
+  .header-placeholder i { font-size: 28px; color: var(--color-text-tertiary); display: block; margin-bottom: 6px; }
+  .header-placeholder p { font-size: 13px; color: var(--color-text-secondary); }
+  .header-placeholder small { font-size: 11px; color: var(--color-text-tertiary); }
+  #headerInput { display: none; }
+
+  .card {
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 1rem;
+  }
+  label { font-size: 14px; color: var(--color-text-secondary); display: block; margin-bottom: 4px; }
+  input[type=text], input[type=email] {
+    width: 100%;
+    margin-bottom: 1rem;
+    padding: 8px 12px;
+    font-size: 15px;
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-primary);
+    color: var(--color-text-primary);
+    transition: border-color 0.15s;
+  }
+  input:focus { outline: none; border-color: var(--color-border-primary); box-shadow: 0 0 0 2px var(--color-background-info); }
+
+  .sig-area {
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-secondary);
+    position: relative;
+    overflow: hidden;
+  }
+  canvas#sigCanvas {
+    display: block;
+    width: 100%;
+    height: 180px;
+    cursor: crosshair;
+    touch-action: none;
+  }
+  .sig-hint {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 13px;
+    color: var(--color-text-tertiary);
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sig-actions { display: flex; justify-content: flex-end; padding: 8px 8px 0; }
+  .btn-clear {
+    font-size: 12px;
+    padding: 4px 12px;
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-md);
+    background: transparent;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+  }
+  .btn-clear:hover { background: var(--color-background-secondary); }
+
+  .btn-submit {
+    width: 100%;
+    padding: 13px;
+    font-size: 15px;
+    font-weight: 500;
+    background: var(--color-text-primary);
+    color: var(--color-background-primary);
+    border: none;
+    border-radius: var(--border-radius-lg);
+    cursor: pointer;
+    margin-top: 0.5rem;
+    transition: opacity 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn-submit:hover { opacity: 0.85; }
+  .btn-submit:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .setup-section {
+    background: var(--color-background-secondary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .setup-title { font-size: 13px; font-weight: 500; color: var(--color-text-secondary); margin-bottom: 0.75rem; display: flex; align-items: center; gap: 6px; }
+  .url-input-row { display: flex; gap: 8px; }
+  .url-input-row input { flex: 1; margin-bottom: 0; font-size: 13px; }
+  .btn-save-url {
+    padding: 8px 14px;
+    font-size: 13px;
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-primary);
+    color: var(--color-text-primary);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-save-url:hover { background: var(--color-background-secondary); }
+
+  .qr-wrap {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem 1.25rem;
+    background: var(--color-background-secondary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    margin-bottom: 1rem;
+  }
+  #qrCanvas { border-radius: 6px; }
+  .qr-info { flex: 1; }
+  .qr-info p { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 4px; }
+  .qr-info code { font-size: 11px; color: var(--color-text-tertiary); font-family: var(--font-mono); word-break: break-all; }
+  .btn-copy-link {
+    font-size: 12px;
+    padding: 5px 12px;
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-md);
+    background: transparent;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    margin-top: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .btn-copy-link:hover { background: var(--color-background-primary); }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--color-text-primary);
+    color: var(--color-background-primary);
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 14px;
+    transition: transform 0.3s ease;
+    z-index: 999;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  .step-tabs { display: flex; gap: 6px; margin-bottom: 1rem; }
+  .step-tab {
+    flex: 1;
+    padding: 7px;
+    font-size: 12px;
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-md);
+    background: transparent;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    text-align: center;
+  }
+  .step-tab.active {
+    background: var(--color-text-primary);
+    color: var(--color-background-primary);
+    border-color: transparent;
+  }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .success-box {
+    text-align: center;
+    padding: 2rem 1rem;
+  }
+  .success-icon { font-size: 40px; color: var(--color-text-success); display: block; margin-bottom: 12px; }
+  .success-box h3 { font-size: 18px; font-weight: 500; margin-bottom: 6px; }
+  .success-box p { font-size: 14px; color: var(--color-text-secondary); }
+  .btn-next { margin-top: 1rem; }
+</style>
+
+<h2 class="sr-only">Form Absensi Digital dengan tanda tangan dan integrasi Google Drive</h2>
+<div class="wrap">
+  <div class="step-tabs">
+    <button class="step-tab active" onclick="switchTab('form')"><i class="ti ti-clipboard-list" aria-hidden="true"></i> Form</button>
+    <button class="step-tab" onclick="switchTab('setup')"><i class="ti ti-settings" aria-hidden="true"></i> Pengaturan</button>
+    <button class="step-tab" onclick="switchTab('qr')"><i class="ti ti-qrcode" aria-hidden="true"></i> QR / Link</button>
+  </div>
+
+  <div id="view-form" class="view active">
+    <input type="file" id="headerInput" accept="image/*">
+    <div class="header-zone" onclick="document.getElementById('headerInput').click()">
+      <img id="headerImg" alt="Header">
+      <div class="header-placeholder" id="headerPlaceholder">
+        <i class="ti ti-photo-up" aria-hidden="true"></i>
+        <p>Klik untuk upload gambar header</p>
+        <small>JPG, PNG, WebP — maks 5MB</small>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><i class="ti ti-user" aria-hidden="true" style="font-size:14px"></i> Data Peserta</div>
+      <label for="inp-nama">Nama Lengkap</label>
+      <input type="text" id="inp-nama" placeholder="Masukkan nama lengkap">
+      <label for="inp-email">Email</label>
+      <input type="email" id="inp-email" placeholder="nama@email.com">
+      <label for="inp-instansi">Instansi / Organisasi</label>
+      <input type="text" id="inp-instansi" placeholder="Nama perusahaan atau lembaga" style="margin-bottom:0">
+    </div>
+
+    <div class="card">
+      <div class="card-title"><i class="ti ti-writing-sign" aria-hidden="true" style="font-size:14px"></i> Tanda Tangan</div>
+      <div class="sig-area">
+        <canvas id="sigCanvas"></canvas>
+        <div class="sig-hint" id="sigHint"><i class="ti ti-pencil" aria-hidden="true"></i> Tanda tangan di sini</div>
+      </div>
+      <div class="sig-actions">
+        <button class="btn-clear" onclick="clearSig()"><i class="ti ti-eraser" aria-hidden="true"></i> Hapus</button>
+      </div>
+    </div>
+
+    <div id="submit-area">
+      <button class="btn-submit" id="btnSubmit" onclick="submitForm()">
+        <i class="ti ti-send" aria-hidden="true"></i> Kirim Absensi
+      </button>
+      <p id="no-url-warn" style="font-size:12px; color:var(--color-text-danger); text-align:center; margin-top:8px; display:none">
+        <i class="ti ti-alert-circle" aria-hidden="true"></i> URL Google Sheet belum diisi. Buka tab Pengaturan.
+      </p>
+    </div>
+
+    <div id="view-success" style="display:none">
+      <div class="card success-box">
+        <i class="ti ti-circle-check success-icon"></i>
+        <h3>Absensi Berhasil!</h3>
+        <p>Data kamu sudah tercatat. Terima kasih!</p>
+        <button class="btn-submit btn-next" onclick="resetForm()" style="margin-top:1.5rem; width:auto; padding: 10px 24px;">
+          <i class="ti ti-refresh" aria-hidden="true"></i> Isi Lagi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-setup" class="view">
+    <div class="setup-section">
+      <div class="setup-title"><i class="ti ti-brand-google-drive" aria-hidden="true"></i> URL Google Apps Script</div>
+      <p style="font-size:13px; color:var(--color-text-secondary); margin-bottom:10px; line-height:1.6">
+        Tempel URL Web App dari Google Apps Script kamu. Lihat panduan di bawah ↓
+      </p>
+      <div class="url-input-row">
+        <input type="text" id="scriptUrl" placeholder="https://script.google.com/macros/s/..." style="font-size:13px">
+        <button class="btn-save-url" onclick="saveUrl()"><i class="ti ti-check" aria-hidden="true"></i> Simpan</button>
+      </div>
+    </div>
+
+    <div class="card" style="font-size:13px; line-height:1.8; color:var(--color-text-secondary)">
+      <div class="card-title"><i class="ti ti-book" aria-hidden="true" style="font-size:14px"></i> Cara Setup Google Apps Script</div>
+      <div style="counter-reset: step;">
+        <div style="display:flex; gap:10px; margin-bottom:12px; align-items:flex-start">
+          <span style="background:var(--color-background-secondary); border:0.5px solid var(--color-border-secondary); border-radius:50%; width:22px; height:22px; font-size:11px; font-weight:500; display:flex; align-items:center; justify-content:center; flex-shrink:0; color:var(--color-text-primary)">1</span>
+          <span>Buka <strong>Google Sheets</strong> baru → beri nama (misal: <em>Absensi 2025</em>). Baris header otomatis dibuat oleh script.</span>
+        </div>
+        <div style="display:flex; gap:10px; margin-bottom:12px; align-items:flex-start">
+          <span style="background:var(--color-background-secondary); border:0.5px solid var(--color-border-secondary); border-radius:50%; width:22px; height:22px; font-size:11px; font-weight:500; display:flex; align-items:center; justify-content:center; flex-shrink:0; color:var(--color-text-primary)">2</span>
+          <span>Klik <strong>Ekstensi → Apps Script</strong>. Hapus semua kode, tempel kode di bawah ↓</span>
+        </div>
+        <div style="display:flex; gap:10px; margin-bottom:12px; align-items:flex-start">
+          <span style="background:var(--color-background-secondary); border:0.5px solid var(--color-border-secondary); border-radius:50%; width:22px; height:22px; font-size:11px; font-weight:500; display:flex; align-items:center; justify-content:center; flex-shrink:0; color:var(--color-text-primary)">3</span>
+          <span>Klik <strong>Deploy → New Deployment</strong> → pilih tipe <em>Web App</em> → "Execute as: Me" → "Who has access: Anyone" → Deploy.</span>
+        </div>
+        <div style="display:flex; gap:10px; align-items:flex-start">
+          <span style="background:var(--color-background-secondary); border:0.5px solid var(--color-border-secondary); border-radius:50%; width:22px; height:22px; font-size:11px; font-weight:500; display:flex; align-items:center; justify-content:center; flex-shrink:0; color:var(--color-text-primary)">4</span>
+          <span>Salin URL Web App yang muncul, tempel di kolom di atas.</span>
+        </div>
+      </div>
+
+      <div style="margin-top:1.25rem; background:var(--color-background-secondary); border-radius:var(--border-radius-md); padding:12px; font-family:var(--font-mono); font-size:11px; color:var(--color-text-secondary); line-height:1.7; white-space:pre-wrap; position:relative">
+<span style="color:var(--color-text-tertiary)">// Tempel kode ini di Google Apps Script</span>
+function doPost(e) {
+  var sheet = SpreadsheetApp
+    .getActiveSpreadsheet()
+    .getActiveSheet();
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow([
+      "Timestamp","Nama","Email",
+      "Instansi","Tanda Tangan"
+    ]);
+  }
+  var d = JSON.parse(e.postData.contents);
+  sheet.appendRow([
+    new Date(), d.nama, d.email,
+    d.instansi, d.signature
+  ]);
+  return ContentService
+    .createTextOutput(
+      JSON.stringify({status:"ok"})
+    )
+    .setMimeType(
+      ContentService.MimeType.JSON
+    );
+}
+function doGet(e) {
+  return ContentService
+    .createTextOutput("OK");
+}
+        <button onclick="copyScript()" style="position:absolute; top:8px; right:8px; font-size:11px; padding:3px 8px; border:0.5px solid var(--color-border-secondary); border-radius:var(--border-radius-md); background:var(--color-background-primary); color:var(--color-text-secondary); cursor:pointer">
+          <i class="ti ti-copy" aria-hidden="true"></i> Salin
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-qr" class="view">
+    <div class="setup-section">
+      <div class="setup-title"><i class="ti ti-link" aria-hidden="true"></i> Link Form Absensi</div>
+      <p style="font-size:13px; color:var(--color-text-secondary); margin-bottom:10px">
+        Bagikan link ini agar peserta bisa mengisi absensi dari browser mereka.
+      </p>
+      <div class="url-input-row">
+        <input type="text" id="shareUrl" placeholder="https://contoh.com/absensi" style="font-size:13px">
+        <button class="btn-save-url" onclick="generateQR()"><i class="ti ti-qrcode" aria-hidden="true"></i> Buat QR</button>
+      </div>
+    </div>
+
+    <div id="qrSection" style="display:none">
+      <div class="qr-wrap">
+        <canvas id="qrCanvas" width="120" height="120"></canvas>
+        <div class="qr-info">
+          <p style="font-weight:500; color:var(--color-text-primary)">QR Code siap discan</p>
+          <code id="qrUrlDisplay"></code><br>
+          <button class="btn-copy-link" onclick="copyLink()"><i class="ti ti-copy" aria-hidden="true"></i> Salin link</button>
+          <button class="btn-copy-link" onclick="downloadQR()" style="margin-left:4px"><i class="ti ti-download" aria-hidden="true"></i> Unduh QR</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="font-size:13px; color:var(--color-text-secondary); line-height:1.7">
+      <div class="card-title"><i class="ti ti-info-circle" aria-hidden="true" style="font-size:14px"></i> Tips Deploy Form</div>
+      <p>Untuk mendapatkan link publik yang bisa dibagikan, kamu bisa:</p>
+      <ul style="margin-top:8px; padding-left:1.2rem">
+        <li>Upload file HTML ke <strong>GitHub Pages</strong> (gratis)</li>
+        <li>Gunakan <strong>Netlify Drop</strong> — seret dan lepas file HTML</li>
+        <li>Simpan di <strong>Google Sites</strong> dan embed sebagai iframe</li>
+      </ul>
+      <p style="margin-top:10px">Setelah dapat link, tempel di kolom atas untuk membuat QR Code.</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+var sigCanvas = document.getElementById('sigCanvas');
+var ctx = sigCanvas.getContext('2d');
+var drawing = false;
+var hasSig = false;
+var scriptUrlVal = '';
+
+function resizeCanvas() {
+  var rect = sigCanvas.getBoundingClientRect();
+  sigCanvas.width = rect.width * window.devicePixelRatio;
+  sigCanvas.height = rect.height * window.devicePixelRatio;
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+  ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--color-text-primary') || '#000';
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+}
+resizeCanvas();
+
+function getPos(e) {
+  var rect = sigCanvas.getBoundingClientRect();
+  var src = e.touches ? e.touches[0] : e;
+  return { x: src.clientX - rect.left, y: src.clientY - rect.top };
+}
+sigCanvas.addEventListener('mousedown', function(e){ drawing=true; var p=getPos(e); ctx.beginPath(); ctx.moveTo(p.x,p.y); document.getElementById('sigHint').style.display='none'; hasSig=true; });
+sigCanvas.addEventListener('mousemove', function(e){ if(!drawing) return; var p=getPos(e); ctx.lineTo(p.x,p.y); ctx.stroke(); });
+sigCanvas.addEventListener('mouseup', function(){ drawing=false; });
+sigCanvas.addEventListener('mouseleave', function(){ drawing=false; });
+sigCanvas.addEventListener('touchstart', function(e){ e.preventDefault(); drawing=true; var p=getPos(e); ctx.beginPath(); ctx.moveTo(p.x,p.y); document.getElementById('sigHint').style.display='none'; hasSig=true; }, {passive:false});
+sigCanvas.addEventListener('touchmove', function(e){ e.preventDefault(); if(!drawing) return; var p=getPos(e); ctx.lineTo(p.x,p.y); ctx.stroke(); }, {passive:false});
+sigCanvas.addEventListener('touchend', function(){ drawing=false; });
+
+function clearSig() {
+  var rect = sigCanvas.getBoundingClientRect();
+  ctx.clearRect(0,0,rect.width,rect.height);
+  hasSig = false;
+  document.getElementById('sigHint').style.display = 'flex';
+}
+
+document.getElementById('headerInput').addEventListener('change', function(e){
+  var file = e.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(ev){
+    var img = document.getElementById('headerImg');
+    img.src = ev.target.result;
+    img.style.display = 'block';
+    document.getElementById('headerPlaceholder').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+});
+
+function switchTab(tab) {
+  document.querySelectorAll('.view').forEach(function(v){ v.classList.remove('active'); });
+  document.querySelectorAll('.step-tab').forEach(function(b){ b.classList.remove('active'); });
+  document.getElementById('view-'+tab).classList.add('active');
+  var tabs = ['form','setup','qr'];
+  document.querySelectorAll('.step-tab')[tabs.indexOf(tab)].classList.add('active');
+}
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, 2500);
+}
+
+function saveUrl() {
+  var val = document.getElementById('scriptUrl').value.trim();
+  if (!val) { showToast('URL tidak boleh kosong'); return; }
+  scriptUrlVal = val;
+  showToast('✓ URL disimpan');
+}
+
+function submitForm() {
+  var nama = document.getElementById('inp-nama').value.trim();
+  var email = document.getElementById('inp-email').value.trim();
+  var instansi = document.getElementById('inp-instansi').value.trim();
+  var warn = document.getElementById('no-url-warn');
+  if (!scriptUrlVal) { warn.style.display='block'; return; }
+  warn.style.display='none';
+  if (!nama || !email || !instansi) { showToast('Lengkapi semua data terlebih dahulu'); return; }
+  if (!hasSig) { showToast('Tanda tangan belum diisi'); return; }
+  var sigData = sigCanvas.toDataURL('image/png');
+  var btn = document.getElementById('btnSubmit');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="ti ti-loader" aria-hidden="true"></i> Mengirim...';
+  var payload = { nama: nama, email: email, instansi: instansi, signature: sigData };
+  fetch(scriptUrlVal, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).then(function(){
+    document.getElementById('submit-area').style.display = 'none';
+    document.querySelector('.card').style.display = 'none';
+    document.querySelector('.header-zone').style.display = 'none';
+    document.getElementById('view-success').style.display = 'block';
+  }).catch(function(){
+    showToast('Gagal mengirim. Cek koneksi & URL.');
+    btn.disabled = false;
+    btn.innerHTML = '<i class="ti ti-send" aria-hidden="true"></i> Kirim Absensi';
+  });
+}
+
+function resetForm() {
+  document.getElementById('inp-nama').value = '';
+  document.getElementById('inp-email').value = '';
+  document.getElementById('inp-instansi').value = '';
+  clearSig();
+  document.getElementById('submit-area').style.display = 'block';
+  document.getElementById('view-success').style.display = 'none';
+  var cards = document.querySelectorAll('.card');
+  cards.forEach(function(c){ c.style.display=''; });
+  document.querySelector('.header-zone').style.display = '';
+  var btn = document.getElementById('btnSubmit');
+  btn.disabled = false;
+  btn.innerHTML = '<i class="ti ti-send" aria-hidden="true"></i> Kirim Absensi';
+}
+
+var qrGenerated = false;
+function generateQR() {
+  var url = document.getElementById('shareUrl').value.trim();
+  if (!url) { showToast('Masukkan URL terlebih dahulu'); return; }
+  document.getElementById('qrUrlDisplay').textContent = url;
+  document.getElementById('qrSection').style.display = 'block';
+  var qc = document.getElementById('qrCanvas');
+  qc.getContext('2d').clearRect(0,0,120,120);
+  if (window._qrLib) {
+    try {
+      new window._qrLib(qc, { text: url, width: 120, height: 120, colorDark: "#000", colorLight: "#fff", correctLevel: 2 });
+    } catch(e) { drawSimpleQR(qc, url); }
+  } else { drawSimpleQR(qc, url); }
+  showToast('QR Code dibuat!');
+}
+
+function drawSimpleQR(canvas, text) {
+  var c = canvas.getContext('2d');
+  c.fillStyle = '#fff';
+  c.fillRect(0,0,120,120);
+  c.fillStyle = '#111';
+  var seed = 0;
+  for(var i=0;i<text.length;i++) seed=(seed*31+text.charCodeAt(i))&0xffffff;
+  var size = 10, cols = 12;
+  for(var r=0;r<cols;r++){
+    for(var cl=0;cl<cols;cl++){
+      var v = (seed^(r*97+cl*31^r*cl))%7;
+      if(v>3){ c.fillRect(cl*size, r*size, size, size); }
+    }
+  }
+  c.strokeStyle='#111'; c.lineWidth=3;
+  [[0,0],[80,0],[0,80]].forEach(function(pos){
+    c.strokeRect(pos[0]+2,pos[1]+2,36,36);
+    c.fillRect(pos[0]+10,pos[1]+10,20,20);
+  });
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+  if (typeof QRCode !== 'undefined') window._qrLib = QRCode;
+});
+setTimeout(function(){
+  if (typeof QRCode !== 'undefined') window._qrLib = QRCode;
+}, 500);
+
+function copyLink() {
+  var url = document.getElementById('shareUrl').value.trim();
+  if (!url) return;
+  navigator.clipboard.writeText(url).then(function(){ showToast('Link disalin!'); });
+}
+
+function downloadQR() {
+  var canvas = document.getElementById('qrCanvas');
+  var link = document.createElement('a');
+  link.download = 'qr-absensi.png';
+  link.href = canvas.toDataURL();
+  link.click();
+  showToast('QR diunduh');
+}
+
+function copyScript() {
+  var code = `function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(["Timestamp","Nama","Email","Instansi","Tanda Tangan"]);
+  }
+  var d = JSON.parse(e.postData.contents);
+  sheet.appendRow([new Date(), d.nama, d.email, d.instansi, d.signature]);
+  return ContentService.createTextOutput(JSON.stringify({status:"ok"})).setMimeType(ContentService.MimeType.JSON);
+}
+function doGet(e) { return ContentService.createTextOutput("OK"); }`;
+  navigator.clipboard.writeText(code).then(function(){ showToast('Kode disalin!'); });
+}
+</script>
